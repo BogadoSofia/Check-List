@@ -169,8 +169,6 @@
 
     const perm = 'Notification' in window ? Notification.permission : 'no';
     html += `<section class="actions">
-      <button class="btn main" id="ics">Agregar el horario a mi calendario</button>
-      <p class="note">Avisos seguros: el calendario del celular te avisa en cada bloque, aunque esta app esté cerrada.</p>
       ${perm === 'no' ? '' : `<button class="btn" id="notif">${perm === 'granted' ? 'Avisos de la app: activados' : 'Activar avisos de la app'}</button>
       <p class="note">Estos avisos llegan mientras la app está abierta o en segundo plano.</p>`}
     </section>`;
