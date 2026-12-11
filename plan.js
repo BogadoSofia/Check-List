@@ -9,9 +9,9 @@ const PROYECTO = [
   { t: 'Coderhouse', d: 'Curso de diseño web' },
   { t: 'R.O.B.E.R.T.O.', d: 'Robot' },
   { t: 'Coderhouse', d: 'Curso de diseño web' },
-  { t: 'Física', d: 'Física conceptual, con ejercicios' }
+  { t: 'Física', d: 'Khan Academy: física' }
 ];
-const LIBRO = ['Hábitos atómicos', 'Física conceptual', 'Make: Electronics', 'Física conceptual', 'Novela, premio de la semana'];
+const LIBRO = ['Pasa a la acción', 'Libro de ajedrez', 'Pasa a la acción', 'Libro de ajedrez', 'Pasa a la acción'];
 
 function semanaDesdeInicio(fecha) {
   const base = Date.UTC(INICIO.y, INICIO.m - 1, INICIO.d);
@@ -38,54 +38,11 @@ function bloquesDe(fecha) {
     { s: '11:00', e: '12:15', t: PROYECTO[i].t, d: PROYECTO[i].d, k: 'tarea' },
     { s: '12:15', e: '16:00', t: 'Almuerzo y descanso', d: 'Libre', k: 'libre' },
     { s: '16:00', e: '17:00', t: 'Vertex', d: 'Marca y portfolio', k: 'tarea' },
-    { s: '17:15', e: '17:45', t: 'Lectura', d: LIBRO[i], k: 'tarea' },
+    { s: '17:15', e: '17:45', t: 'Lectura', d: LIBRO[i] + ' · anotá 3 líneas al cerrar', k: 'tarea' },
     { s: '17:45', e: '22:30', t: 'Tiempo libre', d: '', k: 'libre' },
     { s: '22:30', e: '23:30', t: 'Fuera pantallas', d: 'Algo tranquilo', k: 'rutina' },
     { s: '23:30', e: '23:59', t: 'A dormir', d: 'Mañana se arranca 8:00', k: 'rutina' }
   ];
 }
 
-// Archivo de calendario (.ics) con todo el horario repitiéndose cada semana.
-// Versión simple: hora local (sin zona), sin alarmas propias; los avisos los pone el calendario.
-function crearICS() {
-  const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR'];
-  const pad = n => String(n).padStart(2, '0');
-  const esc = s => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;');
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sofi//Mi dia//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
-  let uid = 0;
-  const evento = (fecha, b, rrule) => {
-    const dia = `${fecha.getFullYear()}${pad(fecha.getMonth() + 1)}${pad(fecha.getDate())}`;
-    const titulo = b.d ? `${b.t}: ${b.d}` : b.t;
-    L.push('BEGIN:VEVENT', `UID:midia-${++uid}-${dia}@sofi`, 'DTSTAMP:' + stamp,
-      `DTSTART:${dia}T${b.s.replace(':', '')}00`,
-      `DTEND:${dia}T${b.e.replace(':', '')}00`,
-      'RRULE:' + rrule, 'SUMMARY:' + esc(titulo), 'END:VEVENT');
-  };
-  for (let i = 0; i < 5; i++) {
-    const fecha = new Date(INICIO.y, INICIO.m - 1, INICIO.d + i);
-    bloquesDe(fecha).forEach(b => {
-      if (b.k === 'libre') return;
-      if (i === 4 && b.t === 'Ejercicio') {
-        evento(fecha, { ...b, d: 'Tren inferior' }, 'FREQ=WEEKLY;INTERVAL=2;BYDAY=FR');
-        evento(new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + 7), { ...b, d: 'Tren superior' }, 'FREQ=WEEKLY;INTERVAL=2;BYDAY=FR');
-        return;
-      }
-      evento(fecha, b, 'FREQ=WEEKLY;BYDAY=' + BYDAY[i]);
-    });
-  }
-  L.push('END:VCALENDAR');
-  // plegar líneas largas (máx. 75 bytes) como pide el estándar
-  const fold = line => {
-    const enc = new TextEncoder(); if (enc.encode(line).length <= 75) return line;
-    const out = []; let cur = '';
-    for (const ch of line) {
-      if (enc.encode(cur + ch).length > (out.length ? 74 : 75)) { out.push(cur); cur = ''; }
-      cur += ch;
-    }
-    out.push(cur); return out.join('\r\n ');
-  };
-  return L.map(fold).join('\r\n') + '\r\n';
-}
-
-if (typeof module !== 'undefined') module.exports = { bloquesDe, crearICS };
+if (typeof module !== 'undefined') module.exports = { bloquesDe };
