@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi día</title>
+<meta name="theme-color" content="#0E0E12">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0E0E12; --card: #17171D; --line: #26262E;
+    --ink: #F2F0F3; --muted: #8E8A93; --pink: #ED93B1; --pink-soft: #F4B6CA;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.45 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 480px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom)); }
+  h1, h2, .num { font-family: Syne, Inter, sans-serif; }
+  header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+  header p { color: var(--muted); margin-top: 2px; text-transform: lowercase; }
+  header p::first-letter { text-transform: uppercase; }
+
+  .days { display: flex; gap: 6px; margin: 20px 0 16px; }
+  .days button { flex: 1; background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 8px 0; font: 600 13px Inter, sans-serif; cursor: pointer; }
+  .days button small { display: block; font-weight: 400; font-size: 11px; }
+  .days button.today { color: var(--ink); }
+  .days button.sel { border-color: var(--pink); color: var(--pink); }
+
+  .now { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pink); }
+  .now h2 { font-size: 24px; font-weight: 700; margin-top: 6px; line-height: 1.15; }
+  .now .det { color: var(--muted); margin-top: 2px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 14px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--pink); border-radius: 3px; }
+  .now .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-top: 8px; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .stat .num { font-size: 26px; font-weight: 700; }
+  .stat .num span { font-size: 15px; color: var(--muted); }
+  .stat p { color: var(--muted); font-size: 13px; }
+
+  .list { margin-top: 22px; }
+  .list h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .item { display: grid; grid-template-columns: 52px 1fr 28px; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .item time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+  .item b { font-weight: 600; }
+  .item .d { display: block; color: var(--muted); font-size: 13px; }
+  .item.libre b { font-weight: 500; color: var(--muted); }
+  .item.past { opacity: 0.45; }
+  .item.cur { background: linear-gradient(90deg, rgba(237,147,177,0.12), transparent); border-radius: 10px; padding-left: 8px; margin-left: -8px; }
+  .item.cur time { color: var(--pink); }
+  .chk { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--muted); background: none; cursor: pointer; display: grid; place-items: center; color: var(--bg); }
+  .chk.on { background: var(--pink); border-color: var(--pink); }
+  .chk svg { width: 14px; height: 14px; }
+  .item.done b { text-decoration: line-through; text-decoration-color: var(--muted); }
+
+  .free { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 18px; text-align: center; }
+  .free h2 { font-size: 22px; }
+  .free p { color: var(--muted); margin-top: 6px; }
+
+  .actions { margin-top: 26px; display: grid; gap: 10px; }
+  .btn { width: 100%; padding: 14px; border-radius: 12px; font: 600 15px Inter, sans-serif; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .btn.main { background: var(--pink); color: #1A0F14; border-color: var(--pink); }
+  .note { color: var(--muted); font-size: 12.5px; text-align: center; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="plan.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const pad = n => String(n).padStart(2, '0');
+  const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const mins = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+
+  const store = {
+    get(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const hechos = d => store.get('midia:' + key(d), []);
+
+  let sel = new Date();
+
+  function saludo(h) { return h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'; }
+
+  function racha() {
+    // días hábiles seguidos (sin contar hoy si todavía no terminó) con 80% o más hecho
+    let n = 0; const d = new Date();
+    const hoyOk = cumplido(d);
+    if (hoyOk) n++;
+    for (let i = 1; i < 120; i++) {
+      d.setDate(d.getDate() - 1);
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      if (cumplido(d)) n++; else break;
+    }
+    return n;
+  }
+  function cumplido(d) {
+    const tareas = bloquesDe(d).map((b, i) => b.k === 'tarea' ? i : -1).filter(i => i >= 0);
+    if (!tareas.length) return false;
+    const h = hechos(d).filter(i => tareas.includes(i)).length;
+    return h / tareas.length >= 0.8;
+  }
+
+  function semana() {
+    const hoy = new Date(); const lunes = new Date(hoy);
+    const wd = hoy.getDay() || 7; lunes.setDate(hoy.getDate() - wd + 1);
+    return Array.from({ length: 7 }, (_, i) => new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + i));
+  }
+
+  function render() {
+    const now = new Date();
+    const esHoy = key(sel) === key(now);
+    const bloques = bloquesDe(sel);
+    const done = hechos(sel);
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+
+    let html = `<header><h1>${saludo(now.getHours())}, Sofi</h1>
+      <p>${DIAS[now.getDay()]} ${now.getDate()} de ${MESES[now.getMonth()]}</p></header>`;
+
+    html += '<nav class="days">' + semana().map(d => {
+      const c = [key(d) === key(now) ? 'today' : '', key(d) === key(sel) ? 'sel' : ''].join(' ');
+      return `<button class="${c}" data-day="${key(d)}">${'DLMXJVS'[d.getDay()]}<small>${d.getDate()}</small></button>`;
+    }).join('') + '</nav>';
+
+    if (!bloques.length) {
+      html += `<section class="free"><h2>Día libre</h2><p>Hoy no hay horario. Descansá, que el lunes se arranca de nuevo.</p></section>`;
+    } else {
+      if (esHoy) {
+        const cur = bloques.findIndex(b => nowMin >= mins(b.s) && nowMin < mins(b.e));
+        const next = bloques.findIndex(b => mins(b.s) > nowMin);
+        if (cur >= 0) {
+          const b = bloques[cur]; const tot = mins(b.e) - mins(b.s); const pas = nowMin - mins(b.s);
+          const sig = bloques[cur + 1];
+          html += `<section class="now"><div class="label">Ahora</div><h2>${b.t}</h2><p class="det">${b.d || '&nbsp;'}</p>
+            <div class="bar"><i style="width:${Math.round(pas / tot * 100)}%"></i></div>
+            <div class="meta"><span>Quedan ${tot - pas} min</span><span>${sig ? 'Después: ' + sig.s + ' ' + sig.t : 'Fin del día'}</span></div></section>`;
+        } else if (next >= 0) {
+          const b = bloques[next];
+          html += `<section class="now"><div class="label">Lo próximo · ${b.s}</div><h2>${b.t}</h2><p class="det">${b.d || '&nbsp;'}</p>
+            <div class="meta"><span>Empieza en ${mins(b.s) - nowMin} min</span><span></span></div></section>`;
+        } else {
+          html += `<section class="now"><div class="label">Fin del día</div><h2>A dormir</h2><p class="det">Mañana se arranca 8:00.</p></section>`;
+        }
+      }
+      const tareas = bloques.map((b, i) => b.k === 'tarea' ? i : -1).filter(i => i >= 0);
+      const n = done.filter(i => tareas.includes(i)).length;
+      html += `<section class="stats">
+        <div class="stat"><div class="num">${n}<span> / ${tareas.length}</span></div><p>${esHoy ? 'Hecho hoy' : 'Hecho ese día'}</p></div>
+        <div class="stat"><div class="num">${racha()}<span> días</span></div><p>Racha</p></div></section>`;
+
+      html += `<section class="list"><h3>${esHoy ? 'Hoy' : DIAS[sel.getDay()][0].toUpperCase() + DIAS[sel.getDay()].slice(1)}</h3>` + bloques.map((b, i) => {
+        const c = ['item', b.k === 'libre' ? 'libre' : '', done.includes(i) ? 'done' : ''];
+        if (esHoy && nowMin >= mins(b.e)) c.push('past');
+        if (esHoy && nowMin >= mins(b.s) && nowMin < mins(b.e)) c.push('cur');
+        const chk = b.k === 'tarea' ? `<button class="chk ${done.includes(i) ? 'on' : ''}" data-i="${i}" aria-label="Marcar ${b.t}">${CHECK}</button>` : '<span></span>';
+        return `<div class="${c.join(' ')}"><time>${b.s}</time><div><b>${b.t}</b>${b.d ? `<span class="d">${b.d}</span>` : ''}</div>${chk}</div>`;
+      }).join('') + '</section>';
+    }
+
+    const perm = 'Notification' in window ? Notification.permission : 'no';
+    html += `<section class="actions">
+      <button class="btn main" id="ics">Agregar el horario a mi calendario</button>
+      <p class="note">Avisos seguros: el calendario del celular te avisa en cada bloque, aunque esta app esté cerrada.</p>
+      ${perm === 'no' ? '' : `<button class="btn" id="notif">${perm === 'granted' ? 'Avisos de la app: activados' : 'Activar avisos de la app'}</button>
+      <p class="note">Estos avisos llegan mientras la app está abierta o en segundo plano.</p>`}
+    </section>`;
+
+    $('#app').innerHTML = html;
+  }
+
+  // ---- interacción
+  document.addEventListener('click', e => {
+    const day = e.target.closest('[data-day]');
+    if (day) { const [y, m, d] = day.dataset.day.split('-').map(Number); sel = new Date(y, m - 1, d); render(); return; }
+    const chk = e.target.closest('.chk');
+    if (chk) {
+      const i = Number(chk.dataset.i); const k = 'midia:' + key(sel);
+      const arr = store.get(k, []); const p = arr.indexOf(i);
+      if (p >= 0) arr.splice(p, 1); else arr.push(i);
+      store.set(k, arr); render(); return;
+    }
+    if (e.target.id === 'ics') descargarICS();
+    if (e.target.id === 'notif') activarAvisos();
+  });
+
+  function descargarICS() {
+    const blob = new Blob([crearICS()], { type: 'text/calendar' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'horario-sofi.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // ---- avisos dentro de la app
+  let timers = [];
+  async function activarAvisos() {
+    if (!('Notification' in window)) return;
+    const r = await Notification.requestPermission();
+    render(); if (r === 'granted') programar();
+  }
+  function avisar(b) {
+    const title = `${b.s} · ${b.t}`; const opts = { body: b.d || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'midia-' + b.s };
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, opts));
+    else try { new Notification(title, opts); } catch (e) {}
+  }
+  function programar() {
+    timers.forEach(clearTimeout); timers = [];
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const now = new Date(); const nowMin = now.getHours() * 60 + now.getMinutes();
+    bloquesDe(now).forEach(b => {
+      if (b.k === 'libre') return;
+      const ms = (mins(b.s) - nowMin) * 60000 - now.getSeconds() * 1000;
+      if (ms > 0) timers.push(setTimeout(() => avisar(b), ms));
+    });
+  }
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { sel = new Date(); render(); programar(); } });
+  setInterval(render, 30000);
+  render(); programar();
+})();
+</script>
+</body>
+</html>
